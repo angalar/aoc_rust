@@ -41,6 +41,8 @@ fn main() {
 
 fn get_solver(year: u16, day: u8) -> Option<fn() -> SolutionPair> {
     match year {
+        #[cfg(feature = "year2026")]
+        2026 => year2026::get_day_solver(day),
         _ => None,
     }
 }

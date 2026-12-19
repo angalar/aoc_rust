@@ -5,3 +5,8 @@ edition.workspace = true
 
 [dependencies]
 common.workspace = true
+year2026 = { workspace = true, optional = true }
+
+[features]
+default = ["year2026"]
+year2026 = ["dep:year2026"]
