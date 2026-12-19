@@ -12,7 +12,10 @@ version = "0.1.0"
 common = { path = "crates/common" }
 year2026 = { path = "crates/year2026" }
 num-traits = "0.2"
+rustc-hash = "2.1.4"
+rayon = "1.12.0"
 
 [profile.release]
 lto = "thin"
 codegen-units = 1
+debug = 2
