@@ -95,6 +95,7 @@ name = "year2025"
 version = "0.1.0"
 dependencies = [
  "common",
+ "rustc-hash",
 ]
 
 [[package]]
