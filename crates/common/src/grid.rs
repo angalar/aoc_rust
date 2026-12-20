@@ -69,10 +69,7 @@ impl<T> Grid<T> {
 
     #[inline]
     pub fn is_in_bounds(&self, point: Point) -> bool {
-        point.x >= 0
-            && point.y >= 0
-            && (point.x as usize) < self.width
-            && (point.y as usize) < self.height
+        (point.x as usize) < self.width && (point.y as usize) < self.height
     }
 
     #[inline]
@@ -86,12 +83,14 @@ impl<T> Grid<T> {
 
     #[inline]
     pub fn get(&self, point: Point) -> Option<&T> {
-        self.idx(point).and_then(|idx| self.data.get(idx))
+        self.idx(point)
+            .map(|idx| unsafe { self.data.get_unchecked(idx) })
     }
 
     #[inline]
     pub fn get_mut(&mut self, point: Point) -> Option<&mut T> {
-        self.idx(point).and_then(|idx| self.data.get_mut(idx))
+        self.idx(point)
+            .map(|idx| unsafe { self.data.get_unchecked_mut(idx) })
     }
 
     #[inline]
@@ -177,7 +176,7 @@ impl<T> Index<(usize, usize)> for Grid<T> {
             x < self.width && y < self.height,
             "Index out of bounds: ({x}, {y})"
         );
-        &self.data[y * self.width + x]
+        unsafe { self.data.get_unchecked(y * self.width + x) }
     }
 }
 
@@ -188,7 +187,7 @@ impl<T> IndexMut<(usize, usize)> for Grid<T> {
             x < self.width && y < self.height,
             "Index out of bounds: ({x}, {y})"
         );
-        &mut self.data[y * self.width + x]
+        unsafe { self.data.get_unchecked_mut(y * self.width + x) }
     }
 }
 
@@ -200,7 +199,7 @@ impl<T> Index<Point> for Grid<T> {
         let i = self
             .idx(point)
             .unwrap_or_else(|| panic!("Index out of bounds: ({}, {})", point.x, point.y));
-        &self.data[i]
+        unsafe { self.data.get_unchecked(i) }
     }
 }
 
@@ -210,7 +209,7 @@ impl<T> IndexMut<Point> for Grid<T> {
         let i = self
             .idx(point)
             .unwrap_or_else(|| panic!("Index out of bounds: ({}, {})", point.x, point.y));
-        &mut self.data[i]
+        unsafe { self.data.get_unchecked_mut(i) }
     }
 }
 
