@@ -19,11 +19,11 @@ impl<T> Point2<T> {
 impl<T: Signed + Copy + PartialOrd> Point2<T> {
     #[inline]
     pub fn unit_north() -> Self {
-        Self::new(T::zero(), T::one())
+        Self::new(T::zero(), -T::one())
     }
     #[inline]
     pub fn unit_south() -> Self {
-        Self::new(T::zero(), -T::one())
+        Self::new(T::zero(), T::one())
     }
     #[inline]
     pub fn unit_east() -> Self {
@@ -135,11 +135,11 @@ impl<T: Signed + Copy + PartialOrd> Point3<T> {
     }
     #[inline]
     pub fn unit_north() -> Self {
-        Self::new(T::zero(), T::one(), T::zero())
+        Self::new(T::zero(), -T::one(), T::zero())
     }
     #[inline]
     pub fn unit_south() -> Self {
-        Self::new(T::zero(), -T::one(), T::zero())
+        Self::new(T::zero(), T::one(), T::zero())
     }
     #[inline]
     pub fn unit_east() -> Self {
@@ -151,11 +151,11 @@ impl<T: Signed + Copy + PartialOrd> Point3<T> {
     }
     #[inline]
     pub fn unit_up() -> Self {
-        Self::new(T::zero(), T::zero(), T::one())
+        Self::new(T::zero(), T::zero(), -T::one())
     }
     #[inline]
     pub fn unit_down() -> Self {
-        Self::new(T::zero(), T::zero(), -T::one())
+        Self::new(T::zero(), T::zero(), T::one())
     }
     #[inline]
     pub fn north(self) -> Self {
