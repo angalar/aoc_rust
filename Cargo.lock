@@ -13,6 +13,7 @@ name = "cli"
 version = "0.1.0"
 dependencies = [
  "common",
+ "year2025",
  "year2026",
 ]
 
@@ -88,6 +89,13 @@ name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
+
+[[package]]
+name = "year2025"
+version = "0.1.0"
+dependencies = [
+ "common",
+]
 
 [[package]]
 name = "year2026"
