@@ -120,7 +120,7 @@ impl<T> Grid<T> {
         }
     }
     #[inline]
-    pub fn points(&self) -> impl Iterator<Item = Point> + '_ {
+    pub fn points(&self) -> impl Iterator<Item = Point> + 'static {
         Point::iter_2d(self.width as i16, self.height as i16)
     }
 }
