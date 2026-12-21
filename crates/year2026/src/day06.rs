@@ -1,4 +1,4 @@
-use common::{Solution, SolutionPair};
+use common::{Solution, SolutionPair, StrExt};
 use std::collections::VecDeque;
 use std::fs::read_to_string;
 
@@ -18,12 +18,9 @@ fn read_and_parse(path: &str) -> [[i32; 4]; 2027] {
         .expect("Failed to read input file")
         .lines()
         .for_each(|line| {
-            let (node, neighbors) = line.split_once('-').unwrap();
-            let node: usize = node.parse().unwrap();
-            neighbors
-                .split(',')
-                .map(|n| n.parse::<usize>().unwrap())
-                .for_each(|neighbor| add_edge(&mut result, node, neighbor));
+            let mut parts = line.iter_unsigned().map(|n| n as usize);
+            let node = parts.next().unwrap();
+            parts.for_each(|neighbor| add_edge(&mut result, node, neighbor));
         });
 
     result
