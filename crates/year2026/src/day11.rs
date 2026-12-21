@@ -1,6 +1,6 @@
-use common::{Solution, SolutionPair};
+use common::{Interval, Solution, SolutionPair};
 use std::fs::read_to_string;
-use std::ops::{Sub, SubAssign};
+use std::mem::swap;
 use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy)]
@@ -76,7 +76,11 @@ impl Instruction {
             }
         }
     }
-    fn apply_inverted(&self, intervals: &mut Vec<Interval>) {
+    fn apply_inverted(
+        &self,
+        intervals: &mut Vec<Interval<i64>>,
+        new_intervals: &mut Vec<Interval<i64>>,
+    ) {
         match self {
             Add(x) => {
                 for interval in intervals.iter_mut() {
@@ -85,152 +89,54 @@ impl Instruction {
             }
             Sub(x) => {
                 for interval in intervals.iter_mut() {
-                    *interval = *x - *interval;
+                    *interval = -(*interval - *x);
                 }
             }
             Addb(x, y) => {
-                let mut new_intervals = Vec::new();
-                for &interval in intervals.iter() {
-                    let base_inv = interval - *x;
-                    if let Some(intersection) = base_inv.intersect(&Interval::right(*y + 1)) {
-                        new_intervals.push(intersection);
-                    }
-                    if let Some(intersection) = interval.intersect(&Interval::left(*y)) {
-                        new_intervals.push(intersection);
-                    }
-                }
-                Interval::simplify(&mut new_intervals);
-                *intervals = new_intervals;
+                invert_helper(intervals, new_intervals, *x, *y, true, false);
             }
             Subb(x, y) => {
-                let mut new_intervals = Vec::new();
-                for &interval in intervals.iter() {
-                    let base_inv = *x - interval;
-                    if let Some(intersection) = base_inv.intersect(&Interval::right(*y + 1)) {
-                        new_intervals.push(intersection);
-                    }
-                    if let Some(intersection) = interval.intersect(&Interval::left(*y)) {
-                        new_intervals.push(intersection);
-                    }
-                }
-                Interval::simplify(&mut new_intervals);
-                *intervals = new_intervals;
+                invert_helper(intervals, new_intervals, *x, *y, false, false);
             }
             Addl(x, y) => {
-                let mut new_intervals = Vec::new();
-                for &interval in intervals.iter() {
-                    let base_inv = interval - *x;
-                    if let Some(intersection) = base_inv.intersect(&Interval::left(*y - 1)) {
-                        new_intervals.push(intersection);
-                    }
-                    if let Some(intersection) = interval.intersect(&Interval::right(*y)) {
-                        new_intervals.push(intersection);
-                    }
-                }
-                Interval::simplify(&mut new_intervals);
-                *intervals = new_intervals;
+                invert_helper(intervals, new_intervals, *x, *y, true, true);
             }
             Subl(x, y) => {
-                let mut new_intervals = Vec::new();
-                for &interval in intervals.iter() {
-                    let base_inv = *x - interval;
-                    if let Some(intersection) = base_inv.intersect(&Interval::left(*y - 1)) {
-                        new_intervals.push(intersection);
-                    }
-                    if let Some(intersection) = interval.intersect(&Interval::right(*y)) {
-                        new_intervals.push(intersection);
-                    }
-                }
-                Interval::simplify(&mut new_intervals);
-                *intervals = new_intervals;
+                invert_helper(intervals, new_intervals, *x, *y, false, true);
             }
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Interval {
-    start: i64,
-    end: i64,
-}
-
-impl Sub<i64> for Interval {
-    type Output = Interval;
-
-    fn sub(self, rhs: i64) -> Self::Output {
-        Interval::new(self.start - rhs, self.end - rhs)
-    }
-}
-
-impl SubAssign<i64> for Interval {
-    fn sub_assign(&mut self, rhs: i64) {
-        self.start -= rhs;
-        self.end -= rhs;
-    }
-}
-
-impl Sub<Interval> for i64 {
-    type Output = Interval;
-
-    fn sub(self, rhs: Interval) -> Self::Output {
-        Interval::new(self - rhs.end, self - rhs.start)
-    }
-}
-
-impl Interval {
-    fn new(start: i64, end: i64) -> Self {
-        Interval { start, end }
-    }
-    fn left(end: i64) -> Self {
-        Interval {
-            start: i64::MIN,
-            end,
+fn invert_helper(
+    intervals: &mut Vec<Interval<i64>>,
+    new_intervals: &mut Vec<Interval<i64>>,
+    x: i64,
+    y: i64,
+    is_add: bool,
+    is_less: bool,
+) {
+    new_intervals.clear();
+    for &interval in intervals.iter() {
+        let mut base_inv = interval - x;
+        if !is_add {
+            base_inv = -base_inv;
         }
-    }
-    fn right(start: i64) -> Self {
-        Interval {
-            start,
-            end: i64::MAX,
-        }
-    }
-    fn len(&self) -> usize {
-        (self.end - self.start + 1) as usize
-    }
-    fn is_mergeable(&self, other: &Interval) -> bool {
-        self.end >= other.start - 1 && self.start <= other.end + 1
-    }
-    fn merge(&self, other: &Interval) -> Interval {
-        Interval::new(self.start.min(other.start), self.end.max(other.end))
-    }
-    fn intersect(&self, other: &Interval) -> Option<Interval> {
-        let start = self.start.max(other.start);
-        let end = self.end.min(other.end);
-        if start <= end {
-            Some(Interval::new(start, end))
+        let (active, inactive) = if is_less {
+            (Interval::at_most(y - 1), Interval::at_least(y))
         } else {
-            None
+            (Interval::at_least(y + 1), Interval::at_most(y))
+        };
+
+        if let Some(intersection) = base_inv.intersect(&active) {
+            new_intervals.push(intersection);
+        }
+        if let Some(intersection) = interval.intersect(&inactive) {
+            new_intervals.push(intersection);
         }
     }
-    fn simplify(intervals: &mut Vec<Interval>) {
-        if intervals.len() <= 1 {
-            return;
-        }
-        intervals.sort_unstable();
-        let mut write_idx = 0;
-
-        for read_idx in 1..intervals.len() {
-            let current = intervals[read_idx];
-
-            if current.is_mergeable(&intervals[write_idx]) {
-                intervals[write_idx] = intervals[write_idx].merge(&current);
-            } else {
-                write_idx += 1;
-                intervals[write_idx] = current;
-            }
-        }
-
-        intervals.truncate(write_idx + 1);
-    }
+    Interval::simplify(new_intervals);
+    swap(intervals, new_intervals);
 }
 
 fn read_and_parse(path: &str) -> Vec<Instruction> {
@@ -249,13 +155,14 @@ fn part1(instructions: &[Instruction]) -> i64 {
 
     acc
 }
-fn part2(instructions: &[Instruction]) -> usize {
-    let mut intervals = vec![Interval::new(2026, 2026)];
+fn part2(instructions: &[Instruction]) -> i64 {
+    let mut intervals = vec![Interval::singleton(2026)];
+    let mut new_intervals = Vec::new();
     for instr in instructions.iter().rev() {
-        instr.apply_inverted(&mut intervals);
+        instr.apply_inverted(&mut intervals, &mut new_intervals);
     }
 
-    intervals.iter().map(|interval| interval.len()).sum()
+    intervals.iter().map(|interval| interval.length()).sum()
 }
 
 pub fn solve() -> SolutionPair {
