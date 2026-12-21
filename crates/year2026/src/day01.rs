@@ -1,11 +1,11 @@
-use common::{Solution, SolutionPair};
+use common::{Solution, SolutionPair, StrExt};
 use std::fs::read_to_string;
 
 fn read_and_parse(path: &str) -> [(u32, u32); 1000] {
     let ids: Vec<u32> = read_to_string(path)
         .expect("Failed to read input file")
-        .lines()
-        .map(|line| line.parse().unwrap())
+        .iter_unsigned()
+        .map(|id| id as u32)
         .collect();
     let mut counts: [(u32, u32); 1000] = std::array::from_fn(|id| (id as u32, 0));
     for id in ids {
