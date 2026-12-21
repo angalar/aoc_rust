@@ -1,11 +1,13 @@
 pub mod bucket_queue;
 pub mod grid;
+pub mod interval;
 pub mod point;
 pub mod solution;
 pub mod utils;
 
 pub use bucket_queue::BucketQueue;
 pub use grid::Grid;
+pub use interval::Interval;
 pub use point::{Point, Point2, Point3, Point3D, Point3DF, PointF};
 pub use solution::Solution;
 pub use utils::{extract_nums, gcd, lcm};
