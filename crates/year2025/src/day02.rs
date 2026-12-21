@@ -1,104 +1,77 @@
-use common::{Solution, SolutionPair};
+use common::{Interval, Solution, SolutionPair, StrExt};
+use itertools::Itertools;
 use rustc_hash::FxHashSet;
 use std::fs::read_to_string;
-use std::str::FromStr;
-
-struct Interval {
-    start: u64,
-    end: u64,
-}
-
-impl FromStr for Interval {
-    type Err = ();
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let (start, end) = s.split_once('-').ok_or(())?;
-        let start = start.parse().map_err(|_| ())?;
-        let end = end.parse().map_err(|_| ())?;
-        Ok(Interval { start, end })
-    }
-}
-
-impl Interval {
-    fn spread(&self) -> Vec<Interval> {
-        let mut intervals = Vec::new();
-        let start_digits = num_digits(self.start);
-        let end_digits = num_digits(self.end);
-
-        for digits in start_digits..=end_digits {
-            let lower_bound = if digits == start_digits {
-                self.start
-            } else {
-                10u64.pow(digits - 1)
-            };
-            let upper_bound = if digits == end_digits {
-                self.end
-            } else {
-                10u64.pow(digits) - 1
-            };
-            intervals.push(Interval {
-                start: lower_bound,
-                end: upper_bound,
-            });
-        }
-
-        intervals
-    }
-    fn get_incorrect_numbers(&self, max_divisor: u8, results: &mut FxHashSet<u64>) {
-        let start_len = num_digits(self.start);
-        if start_len != num_digits(self.end) {
-            for interval in self.spread() {
-                interval.get_incorrect_numbers(max_divisor, results);
-            }
-        } else {
-            for div in get_divisors(num_digits(self.start) as u8) {
-                if div > max_divisor {
-                    break;
-                }
-                let part_len = start_len / div as u32;
-                let factor = (10u64.pow(start_len) - 1) / (10u64.pow(part_len) - 1);
-                let mut min_x = self.start / factor;
-                if !self.start.is_multiple_of(factor) {
-                    min_x += 1;
-                }
-                let max_x = self.end / factor;
-                for x in min_x..=max_x {
-                    results.insert(x * factor);
-                }
-            }
-        }
-    }
-}
 
 fn num_digits(n: u64) -> u32 {
     n.checked_ilog10().unwrap_or(0) + 1
 }
 
-fn get_divisors(n: u8) -> Vec<u8> {
-    (2..=n).filter(|&d| n.is_multiple_of(d)).collect()
+fn get_divisors(n: u8, max: u8) -> impl Iterator<Item = u8> {
+    (2..=n.min(max)).filter(move |&d| n.is_multiple_of(d))
 }
 
-fn read_and_parse(path: &str) -> Vec<Interval> {
+fn spread(interval: Interval<u64>) -> impl Iterator<Item = Interval<u64>> {
+    let start_digits = num_digits(interval.start());
+    let end_digits = num_digits(interval.end());
+    (start_digits..=end_digits).map(move |digits| {
+        let lower_bound = if digits == start_digits {
+            interval.start()
+        } else {
+            10u64.pow(digits - 1)
+        };
+        let upper_bound = if digits == end_digits {
+            interval.end()
+        } else {
+            10u64.pow(digits) - 1
+        };
+        Interval::new(lower_bound, upper_bound)
+    })
+}
+
+fn get_incorrect_numbers(interval: Interval<u64>, max_divisor: u8, results: &mut FxHashSet<u64>) {
+    let start_len = num_digits(interval.start());
+    if start_len != num_digits(interval.end()) {
+        for sub_interval in spread(interval) {
+            get_incorrect_numbers(sub_interval, max_divisor, results);
+        }
+    } else {
+        for div in get_divisors(start_len as u8, max_divisor) {
+            let part_len = start_len / div as u32;
+            let factor = (10u64.pow(start_len) - 1) / (10u64.pow(part_len) - 1);
+            let mut min_x = interval.start() / factor;
+            if !interval.start().is_multiple_of(factor) {
+                min_x += 1;
+            }
+            let max_x = interval.end() / factor;
+            for x in min_x..=max_x {
+                results.insert(x * factor);
+            }
+        }
+    }
+}
+
+fn read_and_parse(path: &str) -> Vec<Interval<u64>> {
     read_to_string(path)
         .expect("Failed to read input file")
-        .trim()
-        .split(',')
-        .map(|s| s.parse().unwrap())
+        .iter_unsigned()
+        .tuples()
+        .map(|(start, end)| Interval::new(start, end))
         .collect()
 }
 
-fn part1(intervals: &[Interval]) -> u64 {
+fn part1(intervals: &[Interval<u64>]) -> u64 {
     let mut incorrect_id = FxHashSet::default();
-    for interval in intervals {
-        interval.get_incorrect_numbers(2, &mut incorrect_id);
+    for &interval in intervals {
+        get_incorrect_numbers(interval, 2, &mut incorrect_id);
     }
     incorrect_id.iter().sum()
 }
 
-fn part2(intervals: &[Interval]) -> u64 {
+fn part2(intervals: &[Interval<u64>]) -> u64 {
     let mut incorrect_id = FxHashSet::default();
-    for interval in intervals {
-        interval.get_incorrect_numbers(10, &mut incorrect_id);
+    for &interval in intervals {
+        get_incorrect_numbers(interval, 10, &mut incorrect_id);
     }
     incorrect_id.iter().sum()
 }
