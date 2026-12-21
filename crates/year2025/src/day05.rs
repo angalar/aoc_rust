@@ -1,5 +1,20 @@
-use common::{Interval, Solution, SolutionPair};
+use common::{Interval, Solution, SolutionPair, StrExt};
+use itertools::Itertools;
 use std::fs::read_to_string;
+
+fn read_and_parse(path: &str) -> (Vec<Interval<u64>>, Vec<u64>) {
+    let input = read_to_string(path).expect("Failed to read input file");
+    let (first, second) = input.split_once("\n\n").unwrap();
+    let mut intervals = first
+        .iter_unsigned()
+        .tuples()
+        .map(|(start, end)| Interval::new(start, end))
+        .collect();
+    Interval::simplify(&mut intervals);
+    let values = second.iter_unsigned().collect();
+
+    (intervals, values)
+}
 
 fn part1(intervals: &[Interval<u64>], values: &[u64]) -> usize {
     values
@@ -22,22 +37,6 @@ fn part1(intervals: &[Interval<u64>], values: &[u64]) -> usize {
 
 fn part2(intervals: &[Interval<u64>]) -> u64 {
     intervals.iter().map(|interval| interval.length()).sum()
-}
-
-fn read_and_parse(path: &str) -> (Vec<Interval<u64>>, Vec<u64>) {
-    let input = read_to_string(path).expect("Failed to read input file");
-    let (first, second) = input.split_once("\n\n").unwrap();
-    let mut intervals = first
-        .lines()
-        .map(|line| {
-            let (start, end) = line.split_once('-').unwrap();
-            Interval::new(start.parse().unwrap(), end.parse().unwrap())
-        })
-        .collect();
-    Interval::simplify(&mut intervals);
-    let values = second.lines().map(|line| line.parse().unwrap()).collect();
-
-    (intervals, values)
 }
 
 pub fn solve() -> SolutionPair {
