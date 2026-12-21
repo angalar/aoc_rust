@@ -5,4 +5,5 @@ edition.workspace = true
 
 [dependencies]
 common.workspace = true
+itertools.workspace = true
 rustc-hash.workspace = true
