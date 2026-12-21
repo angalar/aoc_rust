@@ -1,4 +1,4 @@
-use num_traits::{Float, Num, Signed, ToPrimitive};
+use num_traits::{AsPrimitive, Float, Num, Signed, ToPrimitive};
 use std::fmt::Display;
 use std::iter::FusedIterator;
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
@@ -16,7 +16,7 @@ impl<T> Point2<T> {
     }
 }
 
-impl<T: Signed + Copy + PartialOrd> Point2<T> {
+impl<T: Signed + Copy + PartialOrd + AsPrimitive<T>> Point2<T> {
     #[inline]
     pub fn unit_north() -> Self {
         Self::new(T::zero(), -T::one())
@@ -58,10 +58,13 @@ impl<T: Signed + Copy + PartialOrd> Point2<T> {
         [self.north(), self.south(), self.east(), self.west()]
     }
     #[inline]
-    pub fn neighbors4_in_bounds(self, x: T, y: T) -> impl IntoIterator<Item = Self> {
-        self.neighbors4()
-            .into_iter()
-            .filter(move |&p| p.x >= T::zero() && p.x < x && p.y >= T::zero() && p.y < y)
+    pub fn neighbors4_in_bounds(self, x: usize, y: usize) -> impl IntoIterator<Item = Self>
+    where
+        usize: AsPrimitive<T>,
+    {
+        self.neighbors4().into_iter().filter(move |&p| {
+            p.x >= T::zero() && p.x < x.as_() && p.y >= T::zero() && p.y < y.as_()
+        })
     }
     #[inline]
     pub fn neighbors8(self) -> [Self; 8] {
@@ -77,10 +80,13 @@ impl<T: Signed + Copy + PartialOrd> Point2<T> {
         ]
     }
     #[inline]
-    pub fn neighbors8_in_bounds(self, x: T, y: T) -> impl IntoIterator<Item = Self> {
-        self.neighbors8()
-            .into_iter()
-            .filter(move |&p| p.x >= T::zero() && p.x < x && p.y >= T::zero() && p.y < y)
+    pub fn neighbors8_in_bounds(self, x: usize, y: usize) -> impl IntoIterator<Item = Self>
+    where
+        usize: AsPrimitive<T>,
+    {
+        self.neighbors8().into_iter().filter(move |&p| {
+            p.x >= T::zero() && p.x < x.as_() && p.y >= T::zero() && p.y < y.as_()
+        })
     }
 }
 

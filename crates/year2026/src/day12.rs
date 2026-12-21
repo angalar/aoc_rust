@@ -60,8 +60,8 @@ impl Room {
                 return Some(current_len);
             }
 
-            for neighbor in current
-                .neighbors4_in_bounds(self.mundane.width() as i16, self.mundane.height() as i16)
+            for neighbor in
+                current.neighbors4_in_bounds(self.mundane.width(), self.mundane.height())
             {
                 if visited[neighbor] == usize::MAX && !self.mundane[neighbor] {
                     visited[neighbor] = current_len + 1;
