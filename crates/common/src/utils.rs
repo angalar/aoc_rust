@@ -15,67 +15,142 @@ pub fn lcm<T: Num + Copy>(a: T, b: T) -> T {
     a / gcd(a, b) * b
 }
 
+#[derive(Debug, Clone)]
+pub struct SignedIter<'a> {
+    bytes: &'a [u8],
+    index: usize,
+}
+
+impl<'a> SignedIter<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        SignedIter { bytes, index: 0 }
+    }
+}
+
+impl<'a> Iterator for SignedIter<'a> {
+    type Item = i64;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            while self.index < self.bytes.len()
+                && !self.bytes[self.index].is_ascii_digit()
+                && self.bytes[self.index] != b'-'
+            {
+                self.index += 1;
+            }
+            if self.index >= self.bytes.len() {
+                return None;
+            }
+
+            let neg = if self.bytes[self.index] == b'-' {
+                self.index += 1;
+                if self.index >= self.bytes.len() || !self.bytes[self.index].is_ascii_digit() {
+                    continue;
+                }
+                true
+            } else {
+                false
+            };
+
+            let mut val = 0i64;
+            while self.index < self.bytes.len() && self.bytes[self.index].is_ascii_digit() {
+                val = val * 10 + (self.bytes[self.index] - b'0') as i64;
+                self.index += 1;
+            }
+
+            return Some(if neg { -val } else { val });
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct UnsignedIter<'a> {
+    bytes: &'a [u8],
+    index: usize,
+}
+
+impl<'a> UnsignedIter<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        UnsignedIter { bytes, index: 0 }
+    }
+}
+
+impl<'a> Iterator for UnsignedIter<'a> {
+    type Item = u64;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        while self.index < self.bytes.len() && !self.bytes[self.index].is_ascii_digit() {
+            self.index += 1;
+        }
+        if self.index >= self.bytes.len() {
+            return None;
+        }
+
+        let mut val = 0u64;
+        while self.index < self.bytes.len() && self.bytes[self.index].is_ascii_digit() {
+            val = val * 10 + (self.bytes[self.index] - b'0') as u64;
+            self.index += 1;
+        }
+
+        Some(val)
+    }
+}
+
 pub trait StrExt {
-    fn iter_signed(&self) -> impl Iterator<Item = i64> + '_;
-    fn iter_unsigned(&self) -> impl Iterator<Item = u64> + '_;
+    fn iter_signed(&self) -> SignedIter<'_>;
+    fn iter_unsigned(&self) -> UnsignedIter<'_>;
+    fn blocks_signed(&self, start: u8, end: u8) -> impl Iterator<Item = SignedIter<'_>> + '_;
+    fn blocks_unsigned(&self, start: u8, end: u8) -> impl Iterator<Item = UnsignedIter<'_>> + '_;
 }
 
 impl StrExt for str {
     #[inline]
-    fn iter_signed(&self) -> impl Iterator<Item = i64> + '_ {
-        let bytes = self.as_bytes();
-        let mut i = 0;
-
-        std::iter::from_fn(move || {
-            loop {
-                while i < bytes.len() && !bytes[i].is_ascii_digit() && bytes[i] != b'-' {
-                    i += 1;
-                }
-                if i >= bytes.len() {
-                    return None;
-                }
-
-                let neg = if bytes[i] == b'-' {
-                    i += 1;
-                    if i >= bytes.len() || !bytes[i].is_ascii_digit() {
-                        continue;
-                    }
-                    true
-                } else {
-                    false
-                };
-
-                let mut val = 0i64;
-                while i < bytes.len() && bytes[i].is_ascii_digit() {
-                    val = val * 10 + (bytes[i] - b'0') as i64;
-                    i += 1;
-                }
-
-                return Some(if neg { -val } else { val });
-            }
-        })
+    fn iter_signed(&self) -> SignedIter<'_> {
+        SignedIter::new(self.as_bytes())
     }
 
     #[inline]
-    fn iter_unsigned(&self) -> impl Iterator<Item = u64> + '_ {
-        let bytes = self.as_bytes();
-        let mut i = 0;
-
-        std::iter::from_fn(move || {
-            while i < bytes.len() && !bytes[i].is_ascii_digit() {
-                i += 1;
-            }
-            if i >= bytes.len() {
-                return None;
-            }
-
-            let mut val = 0u64;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                val = val * 10 + (bytes[i] - b'0') as u64;
-                i += 1;
-            }
-
-            Some(val)
-        })
+    fn iter_unsigned(&self) -> UnsignedIter<'_> {
+        UnsignedIter::new(self.as_bytes())
     }
+
+    #[inline]
+    fn blocks_signed(&self, start: u8, end: u8) -> impl Iterator<Item = SignedIter<'_>> + '_ {
+        blocks_with(self, start, end, SignedIter::new)
+    }
+
+    #[inline]
+    fn blocks_unsigned(&self, start: u8, end: u8) -> impl Iterator<Item = UnsignedIter<'_>> + '_ {
+        blocks_with(self, start, end, UnsignedIter::new)
+    }
+}
+
+#[inline]
+fn blocks_with<'a, T, F>(
+    s: &'a str,
+    start: u8,
+    end: u8,
+    mut make: F,
+) -> impl Iterator<Item = T> + 'a
+where
+    F: FnMut(&'a [u8]) -> T + 'a,
+{
+    let bytes = s.as_bytes();
+    let mut cursor = 0;
+    std::iter::from_fn(move || {
+        let start_index = bytes
+            .get(cursor..)?
+            .iter()
+            .position(|&b| b == start)
+            .map(|s| s + cursor + 1)?;
+        let end_index = bytes
+            .get(start_index..)?
+            .iter()
+            .position(|&b| b == end)
+            .map(|e| e + start_index)?;
+        let block = &bytes[start_index..end_index];
+        cursor = end_index + 1;
+
+        Some(make(block))
+    })
 }

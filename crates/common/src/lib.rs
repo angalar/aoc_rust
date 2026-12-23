@@ -10,7 +10,7 @@ pub use grid::Grid;
 pub use interval::Interval;
 pub use point::{Point, Point2, Point3, Point3D, Point3DF, PointF};
 pub use solution::Solution;
-pub use utils::{StrExt, gcd, lcm};
+pub use utils::{SignedIter, StrExt, UnsignedIter, gcd, lcm};
 pub type SolutionPair = (Solution, Solution);
 
 #[macro_export]
