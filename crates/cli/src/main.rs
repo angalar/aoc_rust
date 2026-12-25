@@ -45,6 +45,8 @@ fn get_solver(year: u16, day: u8) -> Option<fn() -> SolutionPair> {
         2026 => year2026::get_day_solver(day),
         #[cfg(feature = "year2025")]
         2025 => year2025::get_day_solver(day),
+        #[cfg(feature = "year2024")]
+        2024 => year2024::get_day_solver(day),
         _ => None,
     }
 }

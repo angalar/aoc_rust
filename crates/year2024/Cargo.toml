@@ -1,0 +1,9 @@
+[package]
+name = "year2024"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+common.workspace = true
+itertools.workspace = true
+rustc-hash.workspace = true

@@ -7,8 +7,10 @@ edition.workspace = true
 common.workspace = true
 year2026 = { workspace = true, optional = true }
 year2025 = { workspace = true, optional = true }
+year2024 = { workspace = true, optional = true }
 
 [features]
-default = ["year2026", "year2025"]
+default = ["year2026", "year2025", "year2024"]
 year2026 = ["dep:year2026"]
 year2025 = ["dep:year2025"]
+year2024 = ["dep:year2024"]

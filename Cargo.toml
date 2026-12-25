@@ -12,6 +12,7 @@ version = "0.1.0"
 common = { path = "crates/common" }
 year2026 = { path = "crates/year2026" }
 year2025 = { path = "crates/year2025" }
+year2024 = { path = "crates/year2024" }
 itertools = "0.16.0"
 num-traits = "0.2"
 rustc-hash = "2.1.4"
