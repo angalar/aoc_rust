@@ -1,23 +1,20 @@
 use common::{Solution, SolutionPair, StrExt};
 use itertools::Itertools;
-use rustc_hash::FxHashMap;
-use std::collections::VecDeque;
 use std::fs::read_to_string;
 
-fn read_and_parse(path: &str) -> (FxHashMap<u8, Vec<u8>>, Vec<Vec<u8>>) {
+fn read_and_parse(path: &str) -> ([u128; 100], Vec<Vec<u8>>) {
     let input = read_to_string(path).expect("Failed to read input file");
-    let (first, second) = input.split_once("\n\n").unwrap();
-    let mut rules: FxHashMap<u8, Vec<u8>> = FxHashMap::default();
-
-    first
-        .iter_unsigned()
-        .map(|n| n as u8)
-        .tuples()
-        .for_each(|(a, b)| {
-            rules.entry(b).or_default().push(a);
-        });
-
-    let updates = second
+    let (rules, updates) = input.split_once("\n\n").unwrap();
+    let rules =
+        rules
+            .iter_unsigned()
+            .map(|n| n as usize)
+            .tuples()
+            .fold([0u128; 100], |mut acc, (a, b)| {
+                acc[b] |= 1 << a;
+                acc
+            });
+    let updates = updates
         .lines()
         .map(|line| line.iter_unsigned().map(|n| n as u8).collect())
         .collect();
@@ -25,61 +22,39 @@ fn read_and_parse(path: &str) -> (FxHashMap<u8, Vec<u8>>, Vec<Vec<u8>>) {
     (rules, updates)
 }
 
-fn get_subrules(rules: &FxHashMap<u8, Vec<u8>>, update: &[u8]) -> FxHashMap<u8, Vec<u8>> {
-    update
-        .iter()
-        .map(|&u| {
-            let Some(r) = rules.get(&u) else {
-                return (u, vec![]);
-            };
-            let subrules = r
-                .iter()
-                .filter(|&&sub| update.contains(&sub))
-                .copied()
-                .collect();
-            (u, subrules)
-        })
-        .collect()
-}
+fn topological_order(rules: &[u128; 100], update: &[u8], out: &mut Vec<u8>) {
+    out.clear();
+    let mut remaining: u128 = update.iter().fold(0, |acc, &n| acc | (1 << n));
 
-fn topological_order(mut rules: FxHashMap<u8, Vec<u8>>) -> Vec<u8> {
-    let mut order = Vec::new();
-    let mut queue: VecDeque<u8> = rules
-        .iter()
-        .filter(|(_, v)| v.is_empty())
-        .map(|(&k, _)| k)
-        .collect();
+    while remaining != 0 {
+        let mut iter = remaining;
+        while iter != 0 {
+            let node = iter.trailing_zeros() as usize;
+            iter &= iter - 1;
 
-    while let Some(node) = queue.pop_front() {
-        order.push(node);
-        rules.remove(&node);
-
-        for (key, value) in rules.iter_mut() {
-            value.retain(|&x| x != node);
-            if value.is_empty() {
-                queue.push_back(*key);
+            if (rules[node] & remaining) == 0 {
+                out.push(node as u8);
+                remaining &= !(1 << node);
+                break;
             }
         }
     }
-
-    order
 }
 
-fn solve_both(rules: &FxHashMap<u8, Vec<u8>>, updates: &[Vec<u8>]) -> (u64, u64) {
+fn solve_both(rules: &[u128; 100], updates: &[Vec<u8>]) -> (u64, u64) {
+    let mut out = Vec::new();
+
     updates
         .iter()
         .map(|u| {
-            let subrules = get_subrules(rules, u);
-            let order = topological_order(subrules);
-            (u, order)
-        })
-        .fold((0u64, 0u64), |(p1, p2), (u, order)| {
-            if order == *u {
-                (p1 + u[u.len() / 2] as u64, p2)
+            topological_order(rules, u, &mut out);
+            if out == *u {
+                (u[u.len() / 2] as u64, 0)
             } else {
-                (p1, p2 + order[order.len() / 2] as u64)
+                (0, out[out.len() / 2] as u64)
             }
         })
+        .fold((0, 0), |(acc1, acc2), (v1, v2)| (acc1 + v1, acc2 + v2))
 }
 
 pub fn solve() -> SolutionPair {
