@@ -12,10 +12,6 @@ struct Jump {
 }
 
 impl Jump {
-    fn set(&mut self, dir: u8, point: Point) {
-        let idx = dir.trailing_zeros() as usize;
-        self.data[idx] = point;
-    }
     fn get(&self, dir: u8) -> Point {
         let idx = dir.trailing_zeros() as usize;
         self.data[idx]
@@ -40,32 +36,48 @@ fn dir_to_u8(point: Point) -> u8 {
 }
 
 fn get_jump_grid(grid: &Grid<u8>) -> Grid<Jump> {
-    let mut jump_grid = Grid::new(grid.width(), grid.height(), Jump::default());
+    let w = grid.width();
+    let h = grid.height();
+    let mut jump_grid = Grid::new(w, h, Jump::default());
 
-    for (pos, val) in grid.enumerate() {
-        if *val == b'#' {
-            continue;
-        }
-        let mut dir = Point::unit_north();
-        loop {
-            let mut next = pos + dir;
-            let mut found = false;
-            while let Some(next_val) = grid.get(next) {
-                if *next_val == b'#' {
-                    found = true;
-                    break;
-                } else {
-                    next += dir;
-                }
-            }
-            if found {
-                jump_grid[pos].set(dir_to_u8(dir), next - dir);
+    for y in 0..h {
+        let mut last_west = END;
+        let mut last_east = END;
+        for x in 0..w {
+            let p_w = Point::new(x as i16, y as i16);
+            if grid[p_w] == b'#' {
+                last_west = Point::new(x as i16 + 1, y as i16);
             } else {
-                jump_grid[pos].set(dir_to_u8(dir), END);
+                jump_grid[p_w].data[3] = last_west;
             }
-            dir = rotate_dir(dir);
-            if dir == Point::unit_north() {
-                break;
+
+            let rx = w - 1 - x;
+            let p_e = Point::new(rx as i16, y as i16);
+            if grid[p_e] == b'#' {
+                last_east = Point::new(rx as i16 - 1, y as i16);
+            } else {
+                jump_grid[p_e].data[1] = last_east;
+            }
+        }
+    }
+
+    for x in 0..w {
+        let mut last_north = END;
+        let mut last_south = END;
+        for y in 0..h {
+            let p_n = Point::new(x as i16, y as i16);
+            if grid[p_n] == b'#' {
+                last_north = Point::new(x as i16, y as i16 + 1);
+            } else {
+                jump_grid[p_n].data[0] = last_north;
+            }
+
+            let ry = h - 1 - y;
+            let p_s = Point::new(x as i16, ry as i16);
+            if grid[p_s] == b'#' {
+                last_south = Point::new(x as i16, ry as i16 - 1);
+            } else {
+                jump_grid[p_s].data[2] = last_south;
             }
         }
     }
