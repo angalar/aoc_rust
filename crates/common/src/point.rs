@@ -34,6 +34,14 @@ impl<T: Signed + Copy + PartialOrd + AsPrimitive<T>> Point2<T> {
         Self::new(-T::one(), T::zero())
     }
     #[inline]
+    pub fn clockwise(self) -> Self {
+        Self::new(-self.y, self.x)
+    }
+    #[inline]
+    pub fn counter_clockwise(self) -> Self {
+        Self::new(self.y, -self.x)
+    }
+    #[inline]
     pub fn north(self) -> Self {
         self + Self::unit_north()
     }
