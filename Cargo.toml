@@ -22,3 +22,7 @@ rayon = "1.12.0"
 lto = "thin"
 codegen-units = 1
 debug = 2
+
+[profile.dev]
+debug = 2
+opt-level = 0
