@@ -18,13 +18,6 @@ impl Jump {
     }
 }
 
-fn rotate_dir(point: Point) -> Point {
-    Point {
-        x: -point.y,
-        y: point.x,
-    }
-}
-
 fn dir_to_u8(point: Point) -> u8 {
     match point {
         Point { x: 0, y: -1 } => 1,
@@ -101,7 +94,7 @@ fn step_with_jump(
     obstruct: Point,
 ) -> Option<(Point, Point)> {
     let mut jump = jump_grid[pos].get(dir_to_u8(dir));
-    let next_dir = rotate_dir(dir);
+    let next_dir = dir.clockwise();
 
     if dir.x == 0 && obstruct.x == pos.x {
         if dir.y < 0 && obstruct.y < pos.y && (jump == END || obstruct.y >= jump.y) {
@@ -172,14 +165,14 @@ fn solve_both(grid: &Grid<u8>, start: Point) -> (usize, usize) {
     while let Some(val) = grid.get(next_pos) {
         seen[current_pos] = true;
         if *val == b'#' {
-            current_dir = rotate_dir(current_dir);
+            current_dir = current_dir.clockwise();
             next_pos = current_pos + current_dir;
         } else {
             if !obstruct[next_pos] {
                 if cycle(
                     &jump_grid,
                     current_pos,
-                    rotate_dir(current_dir),
+                    current_dir.clockwise(),
                     next_pos,
                     stamp,
                     &mut cycle_seen,
