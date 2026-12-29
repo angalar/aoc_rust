@@ -11,6 +11,30 @@ pub fn gcd<T: Num + Copy>(mut a: T, mut b: T) -> T {
 }
 
 #[inline]
+pub fn extended_gcd<T: Num + Copy>(mut a: T, mut b: T) -> (T, T, T) {
+    let (mut x0, mut x1) = (T::one(), T::zero());
+    let (mut y0, mut y1) = (T::zero(), T::one());
+
+    while b != T::zero() {
+        let q = a / b;
+        let r = a % b;
+
+        a = b;
+        b = r;
+
+        let x_temp = x1;
+        x1 = x0 - q * x1;
+        x0 = x_temp;
+
+        let y_temp = y1;
+        y1 = y0 - q * y1;
+        y0 = y_temp;
+    }
+
+    (a, x0, y0)
+}
+
+#[inline]
 pub fn lcm<T: Num + Copy>(a: T, b: T) -> T {
     a / gcd(a, b) * b
 }
