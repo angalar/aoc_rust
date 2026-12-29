@@ -1,4 +1,4 @@
-use num_traits::Num;
+use num_traits::{Euclid, Num};
 
 #[inline]
 pub fn gcd<T: Num + Copy>(mut a: T, mut b: T) -> T {
@@ -32,6 +32,16 @@ pub fn extended_gcd<T: Num + Copy>(mut a: T, mut b: T) -> (T, T, T) {
     }
 
     (a, x0, y0)
+}
+
+#[inline]
+pub fn mod_inverse<T: Num + Copy + Euclid>(a: T, m: T) -> Option<T> {
+    let (g, x, _) = extended_gcd(a, m);
+    if g != T::one() {
+        None
+    } else {
+        Some(x.rem_euclid(&m))
+    }
 }
 
 #[inline]
