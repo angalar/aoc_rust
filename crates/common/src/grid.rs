@@ -125,12 +125,18 @@ impl<T> Grid<T> {
 }
 
 impl<T: Copy> Grid<T> {
+    #[inline]
     pub fn new(width: usize, height: usize, default: T) -> Self {
         Self {
             width,
             height,
             data: vec![default; width * height],
         }
+    }
+
+    #[inline]
+    pub fn fill(&mut self, default: T) {
+        self.data.fill(default);
     }
 
     #[inline]
