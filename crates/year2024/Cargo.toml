@@ -7,3 +7,4 @@ edition.workspace = true
 common.workspace = true
 itertools.workspace = true
 rustc-hash.workspace = true
+rayon.workspace = true
